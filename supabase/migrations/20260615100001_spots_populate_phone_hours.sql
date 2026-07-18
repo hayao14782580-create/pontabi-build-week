@@ -1,0 +1,18 @@
+-- Populate phone and opening_hours from spot-details.json
+
+UPDATE public.spots SET phone = '03-3842-0181' WHERE place_id = 'ChIJ8T1GpMGOGGARDYGSgpooDWw';
+UPDATE public.spots SET phone = '03-3379-5511' WHERE place_id = 'ChIJ5SZMmreMGGARcz8QSTiJyo8';
+UPDATE public.spots SET phone = '03-3433-5111', opening_hours = '["月曜日: 9時00分～23時00分", "火曜日: 9時00分～23時00分", "水曜日: 9時00分～23時00分", "木曜日: 9時00分～23時00分", "金曜日: 9時00分～23時00分", "土曜日: 9時00分～23時00分", "日曜日: 9時00分～23時00分"]'::jsonb WHERE place_id = 'ChIJCewJkL2LGGAR3Qmk0vCTGkg';
+UPDATE public.spots SET phone = '0570-550-634', opening_hours = '["月曜日: 10時00分～22時00分", "火曜日: 10時00分～22時00分", "水曜日: 10時00分～22時00分", "木曜日: 10時00分～22時00分", "金曜日: 10時00分～22時00分", "土曜日: 9時00分～22時00分", "日曜日: 9時00分～22時00分"]'::jsonb WHERE place_id = 'ChIJ35ov0dCOGGARKvdDH7NPHX0';
+UPDATE public.spots SET phone = '03-4221-0229', opening_hours = '["月曜日: 10時00分～22時30分", "火曜日: 10時00分～22時30分", "水曜日: 10時00分～22時30分", "木曜日: 10時00分～22時30分", "金曜日: 10時00分～22時30分", "土曜日: 10時00分～22時30分", "日曜日: 10時00分～22時30分"]'::jsonb WHERE place_id = 'ChIJ4Rr2JWiLGGARcyRSHuZ-9G8';
+UPDATE public.spots SET phone = '03-3350-0151', opening_hours = '["月曜日: 定休日", "火曜日: 9時00分～19時00分", "水曜日: 9時00分～19時00分", "木曜日: 9時00分～19時00分", "金曜日: 9時00分～19時00分", "土曜日: 9時00分～19時00分", "日曜日: 9時00分～19時00分"]'::jsonb WHERE place_id = 'ChIJPyOTG8KMGGARh_IXobWxHmo';
+UPDATE public.spots SET opening_hours = '["月曜日: 8時30分～22時00分", "火曜日: 8時30分～22時00分", "水曜日: 8時30分～22時00分", "木曜日: 8時30分～22時00分", "金曜日: 8時30分～22時00分", "土曜日: 8時30分～22時00分", "日曜日: 8時30分～22時00分"]'::jsonb WHERE place_id = 'ChIJSeco5wiJGGARItbTS8lQ5G0';
+UPDATE public.spots SET phone = '03-6230-9666', opening_hours = '["月曜日: 8時30分～21時00分", "火曜日: 8時30分～21時00分", "水曜日: 8時30分～21時00分", "木曜日: 8時30分～21時00分", "金曜日: 8時30分～21時00分", "土曜日: 8時30分～21時00分", "日曜日: 8時30分～21時00分"]'::jsonb WHERE place_id = 'ChIJQ5Sa1PqJGGARUSaNKKOrMVg';
+UPDATE public.spots SET phone = '03-3541-9444' WHERE place_id = 'ChIJW2cLzSGLGGARXAKXv6EkbqI';
+UPDATE public.spots SET phone = '03-3520-8205', opening_hours = '["月曜日: 5時00分～15時00分", "火曜日: 5時00分～15時00分", "水曜日: 定休日", "木曜日: 5時00分～15時00分", "金曜日: 5時00分～15時00分", "土曜日: 5時00分～15時00分", "日曜日: 定休日"]'::jsonb WHERE place_id = 'ChIJW4-7z_iJGGAR3DNQUg6tv9Y';
+UPDATE public.spots SET phone = '03-3828-5644', opening_hours = '["月曜日: 5時00分～23時00分", "火曜日: 5時00分～23時00分", "水曜日: 5時00分～23時00分", "木曜日: 5時00分～23時00分", "金曜日: 5時00分～23時00分", "土曜日: 5時00分～23時00分", "日曜日: 5時00分～23時00分"]'::jsonb WHERE place_id = 'ChIJw2qQRZuOGGARWmROEiM2y7E';
+UPDATE public.spots SET phone = '03-3828-5171', opening_hours = '["月曜日: 定休日", "火曜日: 9時30分～17時00分", "水曜日: 9時30分～17時00分", "木曜日: 9時30分～17時00分", "金曜日: 9時30分～17時00分", "土曜日: 9時30分～17時00分", "日曜日: 9時30分～17時00分"]'::jsonb WHERE place_id = 'ChIJf2129yiMGGAR9I6Yoe-1uHY';
+UPDATE public.spots SET phone = '050-5541-8600', opening_hours = '["月曜日: 定休日", "火曜日: 9時30分～17時00分", "水曜日: 9時30分～17時00分", "木曜日: 9時30分～17時00分", "金曜日: 9時30分～20時00分", "土曜日: 9時30分～20時00分", "日曜日: 9時30分～17時00分"]'::jsonb WHERE place_id = 'ChIJEX3XFIOOGGAR3XdJvRjWLyM';
+UPDATE public.spots SET phone = '03-3400-2536', opening_hours = '["月曜日: 定休日", "火曜日: 10時00分～17時00分", "水曜日: 10時00分～17時00分", "木曜日: 10時00分～17時00分", "金曜日: 10時00分～17時00分", "土曜日: 10時00分～17時00分", "日曜日: 10時00分～17時00分"]'::jsonb WHERE place_id = 'ChIJxU48-2OLGGARHMtB5RAhytA';
+UPDATE public.spots SET phone = '050-3090-2613', opening_hours = '["月曜日: 9時00分～21時00分", "火曜日: 9時00分～21時00分", "水曜日: 9時00分～21時00分", "木曜日: 9時00分～21時00分", "金曜日: 9時00分～21時00分", "土曜日: 9時00分～21時00分", "日曜日: 9時00分～21時00分"]'::jsonb WHERE place_id = 'ChIJszdHEQN9GGARy9MJ1TY22eQ';
+UPDATE public.spots SET opening_hours = '["月曜日: 7時00分～23時00分", "火曜日: 7時00分～23時00分", "水曜日: 7時00分～1時00分", "木曜日: 7時00分～1時00分", "金曜日: 7時00分～1時00分", "土曜日: 7時00分～1時00分", "日曜日: 7時00分～1時00分"]'::jsonb WHERE place_id = 'ChIJrWB6lbKMGGARp0QB0mMSNe4';

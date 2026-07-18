@@ -1,0 +1,27 @@
+# EAS receives the native iOS project because Pontabi includes a share
+# extension and localized InfoPlist.strings. Exclude only generated output.
+.git
+.expo
+.env
+.env.*
+node_modules
+
+ios/Pods
+ios/build
+ios/DerivedData
+android/.gradle
+android/build
+android/app/build
+
+app-store
+coverage
+dist
+tmp
+
+*.ipa
+*.apk
+*.aab
+*.tar
+*.tgz
+*.zip
+*.log

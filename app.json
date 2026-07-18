@@ -1,0 +1,87 @@
+{
+  "expo": {
+    "name": "Pontabi",
+    "slug": "pontabi",
+    "scheme": "pontabi",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.pontabi.app",
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleLocalizations": [
+          "en",
+          "ja"
+        ]
+      }
+    },
+    "android": {
+      "package": "com.pontabi.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-localization",
+      "@maplibre/maplibre-react-native",
+      "@react-native-community/datetimepicker",
+      [
+        "react-native-maps",
+        {
+          "googleMapsApiKey": ""
+        }
+      ],
+      "expo-apple-authentication",
+      "@react-native-google-signin/google-signin",
+      "expo-image-picker",
+      "expo-secure-store",
+      "./plugins/withShareExtension",
+      "./plugins/withPodfileModularHeaders",
+      "expo-video",
+      "@sentry/react-native",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#FAF7F2"
+        }
+      ],
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-3940256099942544~3347511713",
+          "iosAppId": "ca-app-pub-7371980802169343~6934299349",
+          "delayAppMeasurementInit": true
+        }
+      ],
+      "expo-asset",
+      "expo-image"
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "3751b665-ff8a-43cb-b571-f0ca92238dbe"
+      }
+    },
+    "owner": "hayao1478"
+  }
+}

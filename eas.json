@@ -1,0 +1,36 @@
+{
+  "cli": {
+    "version": ">= 21.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal"
+    },
+    "preview": {
+      "distribution": "internal"
+    },
+    "testflight": {
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_ADMOB_TEST_DEVICE_IDS": "EF90FBC2-33ED-4DAE-914E-C0E5D721D8E5"
+      }
+    },
+    "production": {
+      "autoIncrement": true
+    }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "ascAppId": "6790132009"
+      }
+    },
+    "testflight": {
+      "ios": {
+        "ascAppId": "6790132009"
+      }
+    }
+  }
+}

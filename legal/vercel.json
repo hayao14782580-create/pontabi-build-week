@@ -1,0 +1,10 @@
+{
+  "rewrites": [
+    { "source": "/terms", "destination": "/terms.html" },
+    { "source": "/privacy", "destination": "/privacy.html" },
+    { "source": "/support", "destination": "/support.html" },
+    { "source": "/en/terms", "destination": "/terms-en.html" },
+    { "source": "/en/privacy", "destination": "/privacy-en.html" },
+    { "source": "/en/support", "destination": "/support-en.html" }
+  ]
+}

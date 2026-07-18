@@ -1,0 +1,2 @@
+-- phone and opening_hours columns already exist on remote (phone as text, opening_hours as jsonb).
+-- This migration is a no-op kept for history.

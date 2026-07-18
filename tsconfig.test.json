@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": [
+    "scripts/test-spot-sync.ts",
+    "src/lib/photoJob.ts",
+    "src/lib/spotSync.ts",
+    "src/data/spots.ts"
+  ],
+  "exclude": ["supabase/functions"]
+}
