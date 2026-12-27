@@ -45,7 +45,9 @@ Deno.serve(async (req) => {
 
     if (!res.ok) {
       console.error('Places API error:', res.status, await res.text());
-      return jsonResponse({ placeIds: [] });
+      // Only a rejected query means "no results". Quota, key and outage errors
+      // must reach the client as a failure, or it reports "place not found".
+      return res.status === 400 ? jsonResponse({ placeIds: [] }) : errorResponse('Places search failed', 502);
     }
 
     const data = await res.json();

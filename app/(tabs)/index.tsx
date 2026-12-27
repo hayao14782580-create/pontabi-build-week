@@ -262,7 +262,7 @@ export default function Spots() {
           const url = chunk[i];
 
           try {
-            const result = await analyzeUrl(url, gs);
+            const result = await analyzeUrl(url, gs, { alternatives: false });
             if (result.status === 'found') {
               const cand = result.candidate;
               // Re-saving the same place is idempotent and must not consume a

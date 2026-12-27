@@ -169,12 +169,15 @@ async function resolveId(
   return placeToCandidate(details, source, confidence);
 }
 
-// Resolve multiple place_ids, return Candidates in order.
+// Resolve multiple place_ids, return Candidates in order. Each DB miss is a
+// billed Details call, so callers that won't show the rest pass `isEnough` to
+// stop as soon as one candidate settles the answer.
 async function resolveIds(
   placeIds: string[],
   lookup: SpotLookup,
   source: ImportSource,
   baseConfidence: number,
+  isEnough?: (candidate: Candidate) => boolean,
 ): Promise<Candidate[]> {
   const candidates: Candidate[] = [];
   const seen = new Set<string>();
@@ -183,7 +186,9 @@ async function resolveIds(
     if (seen.has(id)) continue;
     seen.add(id);
     const c = await resolveId(id, lookup, source, baseConfidence - i * 0.05);
-    if (c) candidates.push(c);
+    if (!c) continue;
+    candidates.push(c);
+    if (isEnough?.(c)) break;
   }
   return candidates;
 }
@@ -382,7 +387,13 @@ function demoCandidate(d: DemoSpot, source: ImportSource, confidence: number): C
 
 // ---------- public API -------------------------------------------------------
 
-export async function analyzeUrl(url: string, lookup: SpotLookup): Promise<AnalyzeResult> {
+// `alternatives: false` is for callers that save the top candidate without ever
+// showing a chooser (the share queue).
+export async function analyzeUrl(
+  url: string,
+  lookup: SpotLookup,
+  options: { alternatives?: boolean } = {},
+): Promise<AnalyzeResult> {
   const source = detectSource(url);
 
   if (!HAS_BACKEND) {
@@ -436,7 +447,11 @@ export async function analyzeUrl(url: string, lookup: SpotLookup): Promise<Analy
   // Stage 5: Resolve place_ids → Candidates (DB first, then Details).
   // Permanently-closed places are filtered out inside resolveId.
   const fromCaption = placeNames.length > 0;
-  const candidates = await resolveIds(search.placeIds, lookup, source, fromCaption ? 0.95 : 0.7);
+  const autoConfirms = (c: Candidate) => fromCaption && c.confidence >= 0.9;
+  const candidates = await resolveIds(
+    search.placeIds, lookup, source, fromCaption ? 0.95 : 0.7,
+    (c) => options.alternatives === false || autoConfirms(c),
+  );
   if (!candidates.length) {
     return { status: 'none', source, message: 'import.error.noDetails' };
   }
@@ -456,7 +471,7 @@ export async function analyzeUrl(url: string, lookup: SpotLookup): Promise<Analy
       status: 'found', source,
       candidate: main,
       alternatives: alts,
-      autoConfirm: fromCaption && main.confidence >= 0.9,
+      autoConfirm: autoConfirms(main),
     };
   }
 

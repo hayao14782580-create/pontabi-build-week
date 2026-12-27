@@ -27,6 +27,11 @@ const DETAIL_FIELDS = [
   'internationalPhoneNumber', 'websiteUri', 'priceLevel',
 ].join(',');
 
+// Photo recovery only needs the photo resource name. id + photos alone bill as
+// "Place Details Essentials (IDs Only)" ($0); adding any other field here moves
+// the whole request to a paid SKU.
+const PHOTO_ONLY_FIELDS = 'id,photos';
+
 // Best-effort per-user burst guard (in-memory, per instance). Not a substitute
 // for a real per-user quota — just cheap protection against a single caller
 // hammering the billed Enterprise SKU on a hot instance.
@@ -174,13 +179,14 @@ Deno.serve(async (req) => {
       return jsonResponse({ place: dbRowToPlace(dbRow) });
     }
 
-    // ---------- Google Places Details (Enterprise: $20/1k) -------------------
+    // ---------- Google Places Details ----------------------------------------
+    // Enterprise ($20/1k), or IDs Only ($0) for photo recovery.
     // languageCode=ja so Japanese places come back with their real Japanese
     // names (matches places-search). Non-Japanese places keep Google's default.
     const res = await fetch(`${BASE}/places/${placeId}?languageCode=ja`, {
       headers: {
         'X-Goog-Api-Key': API_KEY,
-        'X-Goog-FieldMask': DETAIL_FIELDS,
+        'X-Goog-FieldMask': refreshPhoto ? PHOTO_ONLY_FIELDS : DETAIL_FIELDS,
       },
     });
 
@@ -190,6 +196,12 @@ Deno.serve(async (req) => {
     }
 
     const p: any = await res.json();
+
+    if (refreshPhoto && dbRow) {
+      return jsonResponse({
+        place: { ...dbRowToPlace(dbRow), photoName: p.photos?.[0]?.name ?? null, servedFrom: 'google' },
+      });
+    }
 
     // Map to our shape (strip raw Google response, return only what client needs)
     const place = {

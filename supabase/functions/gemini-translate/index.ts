@@ -57,6 +57,9 @@ Deno.serve(async (req) => {
         generationConfig: {
           temperature: 0,
           maxOutputTokens: 1024,
+          // Thinking tokens are billed and count against maxOutputTokens, so
+          // leaving it on can also truncate the JSON.
+          thinkingConfig: { thinkingBudget: 0 },
         },
       }),
     });

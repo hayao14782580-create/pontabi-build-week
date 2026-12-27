@@ -58,6 +58,7 @@
     "sync:ios": "expo prebuild --platform ios --no-install",
     "eas-build-pre-install": "node scripts/fix-ios-bundle-phase.js",
     "test:spot-sync": "tsc -p tsconfig.test.json && tsx scripts/test-spot-sync.ts",
+    "test:import-cost": "node scripts/run-import-cost-test.mjs",
     "testflight": "EAS_NO_VCS=1 EAS_PROJECT_ROOT=$PWD npx eas-cli build --platform ios --profile production --auto-submit",
     "web": "expo start --web"
   },

@@ -806,9 +806,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
           if (!durableSpot.nameEn) {
             translateSpotNames([{ id: durableSpot.id, name: durableSpot.name, area: durableSpot.area }])
-              .then(async () => {
-                const [fresh, pending] = await Promise.all([fetchSpots(), loadOutbox()]);
-                setSpots((previous) => mergeSpotSnapshots(previous, fresh, pendingOverlays(pending)));
+              .then((patches) => {
+                const patch = patches[durableSpot.id];
+                if (!patch) return;
+                setSpots((list) => list.map((item) => item.id === durableSpot.id
+                  ? { ...item, nameEn: patch.name_en ?? item.nameEn, areaEn: patch.area_en ?? item.areaEn }
+                  : item));
               })
               .catch(() => {});
           }

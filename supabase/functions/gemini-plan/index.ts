@@ -1,7 +1,7 @@
 // Edge Function: Gemini Flash — trip day-planning.
 // Keeps the Gemini API key server-side.
 
-import { corsResponse, errorResponse, jsonResponse, verifyAuth } from '../_shared/cors.ts';
+import { corsResponse, errorResponse, ipRateLimited, jsonResponse, verifyAuth } from '../_shared/cors.ts';
 
 const GEMINI_KEY = Deno.env.get('GEMINI_API_KEY') ?? '';
 const GEMINI_URL =
@@ -31,6 +31,10 @@ OUTPUT: JSON with "days" (array of arrays of spot IDs, in visit order) and "cand
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return corsResponse();
+
+  if (ipRateLimited(req, { max: 20, windowMs: 60_000 })) {
+    return errorResponse('Too many requests', 429);
+  }
 
   const auth = await verifyAuth(req);
   if (auth.role !== 'authenticated') return errorResponse('Unauthorized', 401);

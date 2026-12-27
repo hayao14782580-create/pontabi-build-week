@@ -44,5 +44,8 @@ export async function resolve(specifier, context, nextResolve) {
   if (resolved.url.endsWith('/src/lib/identity.ts')) {
     return { url: stubUrl('identity.mjs'), shortCircuit: true };
   }
+  if (resolved.url.endsWith('/src/store/AuthStore.tsx')) {
+    return { url: stubUrl('auth-store.mjs'), shortCircuit: true };
+  }
   return resolved;
 }

@@ -512,15 +512,19 @@ export async function patchSpotPhoto(placeId: string, photoPath: string): Promis
 }
 
 // Translate spot names to English via Gemini (fire-and-forget after save).
-// Updates the name_en column in DB for spots that don't have one yet.
+// Updates name_en / area_en in the DB and returns the same values by spot id, so
+// the caller can update its copy without re-downloading the catalog.
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
 
 function hasJapanese(text: string): boolean {
   return /[\u3000-\u303F\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF]/.test(text);
 }
 
-export async function translateSpotNames(spots: { id: string; name: string; area?: string }[]): Promise<void> {
-  if (spots.length === 0) return;
+export type SpotTranslation = { name_en?: string; area_en?: string };
+
+export async function translateSpotNames(spots: { id: string; name: string; area?: string }[]): Promise<Record<string, SpotTranslation>> {
+  const patches: Record<string, SpotTranslation> = {};
+  if (spots.length === 0) return patches;
 
   // Split into spots that need Gemini translation (Japanese) vs those already in English.
   const needsTranslation = spots.filter((s) => hasJapanese(s.name));
@@ -592,10 +596,11 @@ export async function translateSpotNames(spots: { id: string; name: string; area
     };
 
     for (const s of spots) {
-      const patch: Record<string, string> = {};
+      const patch: SpotTranslation = {};
       if (nameEnMap[s.id]) patch.name_en = nameEnMap[s.id];
       if (s.area && areaMap[s.area]) patch.area_en = areaMap[s.area];
       if (Object.keys(patch).length > 0) {
+        patches[s.id] = patch;
         fetch(`${SUPABASE_URL}/rest/v1/spots?place_id=eq.${encodeURIComponent(s.id)}`, {
           method: 'PATCH',
           headers: patchHeaders,
@@ -606,6 +611,7 @@ export async function translateSpotNames(spots: { id: string; name: string; area
   } catch {
     // Non-critical, silently fail
   }
+  return patches;
 }
 
 // Where a save came from (richer than Spot.savedFrom, which is only the SNS).
