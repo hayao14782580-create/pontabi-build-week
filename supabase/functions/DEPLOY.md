@@ -13,7 +13,15 @@ supabase secrets set GEMINI_API_KEY=<YOUR_GEMINI_API_KEY>
 ## 2. Edge Functions デプロイ（設定済み）
 
 ```bash
-supabase functions deploy places-search places-details places-photo gemini-extract gemini-extract-image gemini-translate gemini-plan tiktok-session
+supabase functions deploy places-search places-details places-photo gemini-extract gemini-extract-image gemini-translate gemini-plan
+```
+
+`tiktok-session` は削除済み（保存した TikTok の Cookie を、匿名を含む全ログインユーザーに返していたため）。
+過去にデプロイした環境では、関数とシークレットも消すこと：
+
+```bash
+supabase functions delete tiktok-session
+supabase secrets list   # TIKTOK_COOKIES で始まる名前を確認し、supabase secrets unset <名前> で消す
 ```
 
 すべての Edge Function は authenticated ロールの JWT を必須にする（`verifyAuth` で

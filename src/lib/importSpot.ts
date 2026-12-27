@@ -181,20 +181,32 @@ async function resolveIds(
 ): Promise<Candidate[]> {
   const candidates: Candidate[] = [];
   const seen = new Set<string>();
+  let failure: unknown;
   for (let i = 0; i < placeIds.length; i++) {
     const id = placeIds[i];
     if (seen.has(id)) continue;
     seen.add(id);
-    const c = await resolveId(id, lookup, source, baseConfidence - i * 0.05);
+    let c: Candidate | null;
+    try {
+      c = await resolveId(id, lookup, source, baseConfidence - i * 0.05);
+    } catch (error) {
+      failure = error;
+      continue;
+    }
     if (!c) continue;
     candidates.push(c);
     if (isEnough?.(c)) break;
   }
+  // Partial results are still useful; nothing at all because of a failure is not
+  // the same as "no such place".
+  if (!candidates.length && failure) throw failure;
   return candidates;
 }
 
 // ---------- oEmbed caption extraction ----------------------------------------
 
+// These fetchers resolve null when the post itself has no usable caption, and
+// throw when it could not be reached (offline / timeout) so the link is retried.
 const OEMBED_TIMEOUT = 8_000;
 
 async function fetchTikTokCaption(url: string): Promise<string | null> {
@@ -203,10 +215,8 @@ async function fetchTikTokCaption(url: string): Promise<string | null> {
   try {
     const res = await fetch(`https://www.tiktok.com/oembed?url=${encodeURIComponent(url)}`, { signal: controller.signal });
     if (!res.ok) return null;
-    const data = await res.json();
-    return data.title || null;
-  } catch {
-    return null;
+    const data = await res.json().catch(() => null);
+    return data?.title || null;
   } finally {
     clearTimeout(timer);
   }
@@ -266,8 +276,6 @@ async function fetchInstagramCaption(url: string): Promise<string | null> {
       ?? html.match(/<meta[^>]+content=["']([^"']*)["'][^>]+name=["']description["']/i);
     if (nameDesc) return decodeHtmlEntities(nameDesc[1]);
 
-    return null;
-  } catch {
     return null;
   } finally {
     clearTimeout(timer);
@@ -411,7 +419,12 @@ export async function analyzeUrl(
   }
 
   // Stage 1: Extract caption from SNS post
-  const caption = await fetchCaption(url, source);
+  let caption: string | null;
+  try {
+    caption = await fetchCaption(url, source);
+  } catch {
+    return { status: 'none', source, message: 'import.error.network' };
+  }
 
   // Stage 2: Extract place names from caption using Gemini
   let placeNames: string[] = [];
@@ -448,10 +461,15 @@ export async function analyzeUrl(
   // Permanently-closed places are filtered out inside resolveId.
   const fromCaption = placeNames.length > 0;
   const autoConfirms = (c: Candidate) => fromCaption && c.confidence >= 0.9;
-  const candidates = await resolveIds(
-    search.placeIds, lookup, source, fromCaption ? 0.95 : 0.7,
-    (c) => options.alternatives === false || autoConfirms(c),
-  );
+  let candidates: Candidate[];
+  try {
+    candidates = await resolveIds(
+      search.placeIds, lookup, source, fromCaption ? 0.95 : 0.7,
+      (c) => options.alternatives === false || autoConfirms(c),
+    );
+  } catch {
+    return { status: 'none', source, message: 'import.error.network' };
+  }
   if (!candidates.length) {
     return { status: 'none', source, message: 'import.error.noDetails' };
   }
@@ -495,8 +513,11 @@ export async function searchPlaces(query: string, lookup: SpotLookup): Promise<M
 
   const search = await searchByTextIdsResult(query, 5);
   if (!search.ok) return { status: 'error', message: 'import.error.network' };
-  const candidates = await resolveIds(search.placeIds, lookup, 'link', 0.95);
-  return { status: 'ok', candidates };
+  try {
+    return { status: 'ok', candidates: await resolveIds(search.placeIds, lookup, 'link', 0.95) };
+  } catch {
+    return { status: 'error', message: 'import.error.network' };
+  }
 }
 
 // Notes: paste free-text (names, lists, headers+names, comma-separated, etc.)
@@ -536,8 +557,12 @@ export async function analyzeText(text: string, lookup: SpotLookup): Promise<Mul
     const pid = search.placeIds[0];
     if (pid && !seen.has(pid)) {
       seen.add(pid);
-      const c = await resolveId(pid, lookup, 'link', 0.85);
-      if (c) candidates.push(c);
+      try {
+        const c = await resolveId(pid, lookup, 'link', 0.85);
+        if (c) candidates.push(c);
+      } catch {
+        anyNetworkError = true;
+      }
     }
   }
   // Only surface a network error when it left us with nothing; partial results
@@ -595,8 +620,12 @@ export async function analyzeImage(uri: string, lookup: SpotLookup): Promise<Mul
     const pid = search.placeIds[0];
     if (pid && !seen.has(pid)) {
       seen.add(pid);
-      const c = await resolveId(pid, lookup, 'link', 0.8);
-      if (c && !isAdministrativeCandidate(c)) candidates.push(c);
+      try {
+        const c = await resolveId(pid, lookup, 'link', 0.8);
+        if (c && !isAdministrativeCandidate(c)) candidates.push(c);
+      } catch {
+        anyNetworkError = true;
+      }
     }
   }
   if (!candidates.length && anyNetworkError) return { status: 'error', message: 'import.error.network' };

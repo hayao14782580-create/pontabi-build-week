@@ -87,25 +87,27 @@ export async function searchByTextIds(query: string, maxResults = 5): Promise<st
 
 // ---------- details (Enterprise SKU: $20/1k) ---------------------------------
 
+// Resolves null when Google has no such place. Throws when we could not reach
+// the service (offline, 429, 5xx), so callers can retry instead of giving up.
+
 export async function fetchPlaceDetails(
   placeId: string,
   options: { refreshPhoto?: boolean } = {},
 ): Promise<PlaceDetails | null> {
   if (!SUPABASE_URL) return null;
 
-  try {
-    const res = await fetch(fnUrl('places-details'), {
-      method: 'POST',
-      headers: await fnHeaders(),
-      body: JSON.stringify({ placeId, refreshPhoto: options.refreshPhoto === true }),
-    });
+  const res = await fetch(fnUrl('places-details'), {
+    method: 'POST',
+    headers: await fnHeaders(),
+    body: JSON.stringify({ placeId, refreshPhoto: options.refreshPhoto === true }),
+  });
 
-    if (!res.ok) return null;
-    const data = await res.json();
-    return data.place ?? null;
-  } catch {
+  if (!res.ok) {
+    if (res.status === 429 || res.status >= 500) throw new Error(`places-details ${res.status}`);
     return null;
   }
+  const data = await res.json();
+  return data.place ?? null;
 }
 
 // ---------- photo ----------

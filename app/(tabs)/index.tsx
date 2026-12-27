@@ -253,6 +253,7 @@ export default function Spots() {
         const savedInBatch = new Set<string>();
         let quotaExhausted = false;
         let failed = 0;
+        let unreachable = 0;
         let done = 0;
 
         for (let i = 0; i < chunk.length; i++) {
@@ -294,6 +295,12 @@ export default function Spots() {
               await removeShareUrl(url);
               done++;
               setQueueProgress({ done, total, lastName: spotDisplayName(result.candidate, helpersRef.current.lang) });
+            } else if (result.status === 'none' && result.message === 'import.error.network') {
+              // Couldn't reach the post or our servers: keep the link queued for
+              // the next foreground. Try one more link in case only this one is
+              // unreachable, then stop.
+              unreachable++;
+              if (unreachable >= 2) break;
             } else {
               // status === 'none': clean "couldn't identify" — final state, remove
               await removeShareUrl(url);

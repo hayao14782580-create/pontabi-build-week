@@ -1,4 +1,4 @@
-import { analyzeUrl, searchPlaces } from '../src/lib/importSpot';
+import { analyzeText, analyzeUrl, searchPlaces } from '../src/lib/importSpot';
 import type { Spot } from '../src/data/spots';
 
 // Local helper: this file is type-checked with the app, which has no node types.
@@ -12,10 +12,12 @@ const noCache = () => undefined;
 let names: string[] = [];
 let closed = new Set<string>();
 let detailCalls: string[] = [];
+let offline: (url: string) => boolean = () => false;
 
 globalThis.fetch = (async (input: unknown, init?: { body?: string }) => {
   const url = String(input);
   const body = init?.body ? JSON.parse(init.body) : {};
+  if (offline(url)) throw new TypeError('Network request failed');
   const json = (data: unknown) => new Response(JSON.stringify(data));
   if (url.includes('tiktok.com/oembed')) return json({ title: 'caption text' });
   if (url.endsWith('/gemini-extract')) return json({ names });
@@ -61,5 +63,21 @@ r = await run('no name found, share queue', ['a'], () => analyzeUrl(URL_IN, noCa
 check(r.status === 'found' && r.candidate.id === 'a', 'share queue keeps the top hit');
 
 await run('manual search list', ['a', 'b', 'c', 'd', 'e'], () => searchPlaces('cafe', noCache));
+
+// Offline must read as "retry later", never as "no such place": the share queue
+// deletes a link once it is told the place does not exist.
+const isNetwork = (x: Awaited<ReturnType<typeof analyzeUrl>>) => x.status === 'none' && x.message === 'import.error.network';
+names = ['AFURI'];
+for (const part of ['tiktok.com', 'places-search', 'places-details', 'stub.test']) {
+  offline = (url) => url.includes(part);
+  check(isNetwork(await analyzeUrl(URL_IN, noCache)), `offline at ${part}`);
+}
+offline = (url) => url.includes('places-details');
+check((await searchPlaces('cafe', noCache)).status === 'error', 'search reports offline');
+check((await analyzeText('AFURI', noCache)).status === 'error', 'notes report offline');
+offline = () => false;
+closed = new Set(['a', 'b', 'c']);
+r = await analyzeUrl(URL_IN, noCache);
+check(r.status === 'none' && r.message === 'import.error.noDetails', 'all closed is final, not a network error');
 
 console.log('import cost tests passed');

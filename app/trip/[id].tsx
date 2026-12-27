@@ -12,7 +12,7 @@ import { DraggableList } from '../../src/components/DraggableList';
 import { ImportLimitSheet } from '../../src/components/ImportLimitSheet';
 import { SpotThumb } from '../../src/components/SpotThumb';
 import type { PlanId } from '../../src/config';
-import { spotDisplayArea, spotDisplayName, type Spot } from '../../src/data/spots';
+import { spotDisplayArea, spotDisplayName, type Category, type Spot } from '../../src/data/spots';
 import { getGuide, type TripTransport } from '../../src/data/trips';
 import { estimateLeg, fetchRoutePolyline, formatDistance, haversineKm, mapsDirectionsUrl, routeKm, dominantArea, type LatLng, type TravelMode } from '../../src/lib/geo';
 import { DAY_BUDGET } from '../../src/lib/tripEngine';
@@ -28,14 +28,14 @@ function titleForActualDayCount(title: string, dayCount: number): string {
   if (/\s\d+\s+days?$/i.test(title)) return title.replace(/\s\d+\s+days?$/i, ` ${dayCount} days`);
   return title;
 }
-const CAT_TINT: Record<string, { bg: string; fg: string }> = {
-  Attractions: { bg: '#FFE3EA', fg: '#E11D6B' },
+const CAT_TINT: Partial<Record<Category, { bg: string; fg: string }>> & { Other: { bg: string; fg: string } } = {
+  Sight: { bg: '#FFE3EA', fg: '#E11D6B' },
   Food: { bg: '#FFE9D9', fg: '#C2410C' },
   Cafe: { bg: '#F0E7DA', fg: '#92400E' },
-  Art: { bg: '#ECE6FB', fg: '#6D28D9' },
-  Museum: { bg: '#E2E8F0', fg: '#475569' },
-  Sauna: { bg: '#FFE0DC', fg: '#DC2626' },
-  Park: { bg: '#DCF3E3', fg: '#15803D' },
+  Temple: { bg: '#ECE6FB', fg: '#6D28D9' },
+  Shop: { bg: '#E2E8F0', fg: '#475569' },
+  Wellness: { bg: '#FFE0DC', fg: '#DC2626' },
+  Nature: { bg: '#DCF3E3', fg: '#15803D' },
   Other: { bg: '#E3F1FF', fg: '#2563EB' },
 };
 
@@ -636,7 +636,7 @@ export default function TripDetail() {
     if (ok) {
       setStartTimePickerDay(null);
     } else {
-      Alert.alert(t('newTrip.generateError'));
+      Alert.alert(t('wizard.generateError'));
     }
   };
 

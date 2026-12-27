@@ -29,6 +29,16 @@ const ALL_GENRES: Category[] = [
   'Cafe', 'Food', 'Bar', 'Sight', 'Temple', 'Nature', 'Shop', 'Wellness', 'Lodging', 'Play', 'Area', 'Other',
 ];
 
+function isFullDaySpot(spot: Spot): boolean {
+  return spot.category === 'Play' && (spot.dwell ?? 0) >= 240;
+}
+
+function startOfDay(date: Date): Date {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
 /** Find closed days within the trip window for a spot. */
 function closedDaysDuringTrip(
   spot: Spot,
@@ -139,6 +149,11 @@ export default function NewTripWizard() {
 
   const submit = useCallback(async (skipQuotaCheck = false) => {
     if (planning) return;
+    // Lodging anchors days but is never a stop, so this would be an empty trip.
+    if (selectedIds.every((id) => lodgingIds.includes(id))) {
+      Alert.alert(t('wizard.onlyLodging'));
+      return;
+    }
     // Fix #2: Pre-check quota gate without consuming it yet.
     if (!skipQuotaCheck) {
       const allowed = await canCreateTrip();
@@ -279,7 +294,14 @@ export default function NewTripWizard() {
     setMustVisit((prev) => {
       const next = new Map(prev);
       if (kind === 'reserved') {
-        next.set(id, { kind: 'reserved' });
+        // Store what the picker shows, so leaving it untouched still reserves it.
+        const spot = spots.find((s) => s.id === id);
+        if (next.get(id)?.kind !== 'reserved') {
+          next.set(id, {
+            kind: 'reserved', dayIndex: 0,
+            timeMinutes: spot && isFullDaySpot(spot) ? undefined : 12 * 60,
+          });
+        }
       } else {
         next.set(id, { kind: 'mustGo' });
       }
@@ -288,13 +310,18 @@ export default function NewTripWizard() {
 
   // Select all spots from a list
   const selectList = (spotIds: string[]) => {
+    // If all already selected, deselect; otherwise select all
+    const allOn = spotIds.every((id) => picked[id]);
     setPicked((p) => {
       const next = { ...p };
-      // If all already selected, deselect; otherwise select all
-      const allOn = spotIds.every((id) => next[id]);
       for (const id of spotIds) next[id] = !allOn;
       return next;
     });
+    if (allOn) {
+      // Same cleanup as deselecting one spot in togglePick.
+      setLodgingIds((prev) => prev.filter((id) => !spotIds.includes(id)));
+      setMustVisit((prev) => new Map([...prev].filter(([id]) => !spotIds.includes(id))));
+    }
   };
 
   // ── Renderers ─────────────────────────────────────────────────────────
@@ -565,7 +592,7 @@ export default function NewTripWizard() {
       </Text>
       <View style={{ gap: 8, marginTop: 12 }}>
         {selectedSpots.map((s) => {
-          const isFullDay = s.category === 'Play' && (s.dwell ?? 0) >= 240;
+          const isFullDay = isFullDaySpot(s);
           const on = mustVisit.has(s.id);
           const entry = mustVisit.get(s.id);
           const isReserved = entry?.kind === 'reserved';
@@ -664,7 +691,7 @@ export default function NewTripWizard() {
                         mode={isFullDay ? 'date' : 'datetime'}
                         display="compact"
                         minuteInterval={30}
-                        minimumDate={startDate ?? new Date()}
+                        minimumDate={startOfDay(startDate ?? new Date())}
                         maximumDate={(() => {
                           const d = new Date(startDate ?? new Date());
                           d.setDate(d.getDate() + numDays - 1);

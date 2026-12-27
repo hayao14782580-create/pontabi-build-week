@@ -113,10 +113,13 @@ export async function showRewardedAd(placement: RewardedAdPlacement): Promise<Re
         subscriptions.forEach((unsubscribe) => unsubscribe());
         resolve(result);
       };
+      // Limits loading only. Once the ad is on screen, CLOSED ends the wait.
       const timeout = setTimeout(() => finish('unavailable'), 25_000);
 
       subscriptions.push(
         ad.addAdEventListener(RewardedAdEventType.LOADED, () => {
+          if (settled) return;
+          clearTimeout(timeout);
           ad.show().catch((error) => {
             console.warn('[rewardedAds] show failed', error);
             finish('unavailable');

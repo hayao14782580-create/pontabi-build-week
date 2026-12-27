@@ -389,6 +389,7 @@
     "tripTitle": "{{country}} {{count}}日間",
     "closedAllDays": "旅行中すべて定休日です",
     "closedPartial": "{{days}} 定休 → 開いている日に自動配置",
+    "onlyLodging": "泊まる場所だけでは旅程を作れません。行きたい場所も選んでください。",
     "generateError": "旅程を作成できませんでした。もう一度お試しください。",
     "lodgingPromptTitle": "宿泊先として使いますか？",
     "lodgingPromptBody": "毎日の出発・帰着地点として使われます。",

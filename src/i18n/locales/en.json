@@ -389,6 +389,7 @@
     "tripTitle": "{{country}} {{count}} days",
     "closedAllDays": "Closed on all days of your trip",
     "closedPartial": "{{days}} closed → auto-scheduled on open days",
+    "onlyLodging": "A trip needs at least one place to visit besides where you’re staying.",
     "generateError": "Couldn't create the trip. Please try again.",
     "lodgingPromptTitle": "Use as your hotel?",
     "lodgingPromptBody": "It will anchor your daily routes.",

@@ -23,7 +23,10 @@ const DETAIL_FIELDS = [
   'id', 'photos',
   'formattedAddress', 'location', 'types',
   'displayName', 'primaryType', 'primaryTypeDisplayName', 'businessStatus', 'googleMapsUri',
-  'rating', 'userRatingCount', 'currentOpeningHours',
+  'rating', 'userRatingCount',
+  // Not currentOpeningHours: rows are kept permanently, and that field describes
+  // only the next 7 days, so a holiday closure would be saved as a weekly one.
+  'regularOpeningHours',
   'internationalPhoneNumber', 'websiteUri', 'priceLevel',
 ].join(',');
 
@@ -69,7 +72,7 @@ interface SpotRow {
   website: string | null;
   google_maps_uri: string | null;
   // stored as jsonb string[] — weekday description strings (same format as
-  // Google's currentOpeningHours.weekdayDescriptions).
+  // Google's regularOpeningHours.weekdayDescriptions).
   opening_hours: string[] | null;
   price_level: string | null;
 }
@@ -105,7 +108,7 @@ async function lookupSpotInDb(placeId: string): Promise<SpotRow | null> {
 
 // Map a DB row to the same response shape the Google path produces.
 // openingHours: DB stores a jsonb string[] of weekday descriptions — exactly
-// the same format as Google's currentOpeningHours.weekdayDescriptions, so we
+// the same format as Google's regularOpeningHours.weekdayDescriptions, so we
 // pass it through directly. Client calls parseOpeningHours(string[]) on it.
 function dbRowToPlace(row: SpotRow) {
   return {
@@ -130,7 +133,7 @@ function dbRowToPlace(row: SpotRow) {
     website: row.website ?? null,
     googleMapsUri: row.google_maps_uri ?? null,
     // Pass through the stored string[] directly — identical shape to Google's
-    // currentOpeningHours.weekdayDescriptions (see migration 20260615100001).
+    // regularOpeningHours.weekdayDescriptions (see migration 20260615100001).
     openingHours: row.opening_hours ?? null,
     priceLevel: row.price_level ?? null,
     servedFrom: 'db' as const,
@@ -220,7 +223,7 @@ Deno.serve(async (req) => {
       phone: p.internationalPhoneNumber ?? null,
       website: p.websiteUri ?? null,
       googleMapsUri: p.googleMapsUri ?? null,
-      openingHours: p.currentOpeningHours?.weekdayDescriptions ?? null,
+      openingHours: p.regularOpeningHours?.weekdayDescriptions ?? null,
       priceLevel: p.priceLevel ?? null,
       servedFrom: 'google' as const,
     };

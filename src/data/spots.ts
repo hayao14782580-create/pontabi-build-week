@@ -367,10 +367,12 @@ export function parseOpeningHours(lines: string[]): DayHours[] {
       result.push({ day: dayNum, closed: false, open: 0, close: 1440 });
     } else {
       // Support Japanese ～, en-dash –, em-dash —, and spaced hyphen " - "
-      const parts = rest.split(/～|–|—| - /);
-      if (parts.length === 2) {
+      // Split shifts ("11時30分～14時00分, 17時00分～22時00分") are stored as one
+      // first-open to last-close window: DayHours has no field for the break.
+      const parts = rest.split(/[,、]/).flatMap((range) => range.split(/～|–|—| - /));
+      if (parts.length >= 2 && parts.length % 2 === 0) {
         const open = parseTimeMinutes(parts[0]);
-        let close = parseTimeMinutes(parts[1]);
+        let close = parseTimeMinutes(parts[parts.length - 1]);
         // Generalize overnight handling: when close <= open the venue
         // spans midnight (e.g. "5:00 PM – 1:00 AM" → 1020..60). Treat
         // close as next-day by adding 1440. Japanese 翌 already adds
@@ -421,6 +423,17 @@ function rowToSpot(r: SpotRow): Spot {
 export async function fetchSpots(): Promise<Spot[]> {
   const rows = await sbGet<SpotRow[]>('spots?select=*&order=created_at.desc');
   return rows.map(rowToSpot);
+}
+
+// PostgREST caps a response at 1000 rows, so fetchSpots can miss older places.
+export async function fetchSpotsByIds(placeIds: string[]): Promise<Spot[]> {
+  const spots: Spot[] = [];
+  for (let i = 0; i < placeIds.length; i += 50) {
+    const ids = placeIds.slice(i, i + 50).map((id) => `"${id}"`).join(',');
+    const rows = await sbGet<SpotRow[]>(`spots?select=*&place_id=in.(${encodeURIComponent(ids)})`);
+    spots.push(...rows.map(rowToSpot));
+  }
+  return spots;
 }
 
 // Reverse of categoryFromTypes: a representative Places type per category, so a

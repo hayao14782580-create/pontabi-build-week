@@ -35,7 +35,7 @@ export function registerContinueCallback(cb: () => void) { _continueCallback = c
 export function clearContinueCallback() { _continueCallback = null; }
 export function triggerContinue() { _continueCallback?.(); }
 
-import { fetchSpots, insertSpot, patchSpotPhoto, recordSave, translateSpotNames, type SaveSource, type Spot, type SpotInsertMeta } from '../data/spots';
+import { fetchSpots, fetchSpotsByIds, insertSpot, patchSpotPhoto, recordSave, translateSpotNames, type SaveSource, type Spot, type SpotInsertMeta } from '../data/spots';
 import { SEED_LISTS, type List } from '../data/lists';
 import { SEED_TRIPS, type Trip, type TripConstraints, type DropReason, type EngineAssumptions, type TripTransport } from '../data/trips';
 import { pushUserState, pullUserState, fetchMySavedPlaceIds } from '../data/userState';
@@ -551,6 +551,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     registerResetCallback(() => {
       setState(initial);
       setSpots([]);
+      requestedSpotIds.current.clear();
       addingSpots.current.clear();
       AsyncStorage.removeItem(STORAGE_KEY).catch(() => {});
       AsyncStorage.removeItem(PHOTO_REPAIR_KEY).catch(() => {});
@@ -718,6 +719,46 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // per-render Map/Set construction inside the old api useMemo.
   const spotMap = useMemo(() => new Map(spots.map((s) => [s.id, s])), [spots]);
   const savedSet = useMemo(() => new Set(state.savedSpotIds), [state.savedSpotIds]);
+
+  // The startup fetch can leave places the user refers to unloaded: it is capped
+  // at 1000 rows, it may have failed, and signing in restores IDs after it ran.
+  // Fetch exactly those. Each ID is requested once unless the request fails, in
+  // which case it is retried on the next foreground.
+  const requestedSpotIds = useRef(new Set<string>());
+  const [spotRetry, setSpotRetry] = useState(0);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') setSpotRetry((n) => n + 1);
+    });
+    return () => sub.remove();
+  }, []);
+  useEffect(() => {
+    if (!spotsLoaded) return;
+    const referenced = [
+      ...state.savedSpotIds,
+      ...state.lists.flatMap((l) => l.spotIds),
+      ...state.trips.flatMap((trip) => [
+        ...(trip.sourceSpotIds ?? []), ...trip.days.flatMap((d) => d.spotIds), ...trip.unplanned,
+      ]),
+    ];
+    const missing = [...new Set(referenced)].filter(
+      (id) => !spotMap.has(id) && !requestedSpotIds.current.has(id),
+    );
+    if (missing.length === 0) return;
+    missing.forEach((id) => requestedSpotIds.current.add(id));
+    fetchSpotsByIds(missing)
+      .then((fetched) => {
+        if (fetched.length === 0) return;
+        setSpots((list) => {
+          const have = new Set(list.map((spot) => spot.id));
+          return [...list, ...fetched.filter((spot) => !have.has(spot.id))];
+        });
+      })
+      .catch((error) => {
+        missing.forEach((id) => requestedSpotIds.current.delete(id));
+        console.warn('[spots] failed to load referenced places:', error);
+      });
+  }, [spotsLoaded, spotMap, state.savedSpotIds, state.lists, state.trips, spotRetry]);
   const spotMapRef = useRef(spotMap);
   const savedSetRef = useRef(savedSet);
   const stateRef = useRef(state);
@@ -830,7 +871,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       isBookmarked: (id) => !!stateRef.current.bookmarked[id],
       toggleBookmark: (id) =>
         setState((s) => ({ ...s, bookmarked: { ...s.bookmarked, [id]: !s.bookmarked[id] } })),
-      // Notes are private: kept in local state only, never synced to the server.
+      // Notes are private: backed up only to the user's own RLS-protected row
+      // (see data/userState.ts), never shown to other users.
       setNote: (id, text) => setState((s) => ({ ...s, notes: { ...s.notes, [id]: text } })),
       createList: (name, emoji) => {
         const id = genId('l');

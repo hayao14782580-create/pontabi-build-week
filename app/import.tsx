@@ -202,6 +202,7 @@ export default function ImportScreen() {
           if (!isSaved(result.candidate.id)) {
             const ok = await recordImport();
             if (!ok) {
+              setPhase({ kind: 'idle' });
               await openLimitSheet();
               return;
             }

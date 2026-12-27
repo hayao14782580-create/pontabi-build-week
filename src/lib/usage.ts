@@ -409,10 +409,14 @@ export function grantRewardedImports(amount = 3): Promise<number> {
     const plan = await getActivePlan();
     if (plan !== 'free') return remainingImports();
     const c = await loadCache();
-    const before = c.rewardedImports;
+    // The server clamps at the monthly ad ceiling, so the last ad can grant less.
+    const target = Math.min(
+      c.rewardedImports + amount,
+      FREE_MAX_IMPORTS_WITH_ADS - PLANS.free.importsPerMonth!,
+    );
     for (let attempt = 0; attempt < 20; attempt += 1) {
       await syncGet(c);
-      if (c.rewardedImports >= before + amount) {
+      if (c.rewardedImports >= target) {
         return Math.max(0, PLANS.free.importsPerMonth! + c.rewardedImports - effImports(c));
       }
       await new Promise((resolve) => setTimeout(resolve, 500));

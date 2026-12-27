@@ -10,6 +10,9 @@
 //   6. Delete the auth user via GoTrue admin API
 //   7. Return { ok: true }
 //
+// Any failure stops before step 6: once the login is gone, nobody can delete
+// what is left. Every step is safe to repeat, so the user can simply retry.
+//
 // Does NOT delete public.spots rows or storage photos (communal data).
 
 import { corsHeaders, corsResponse, errorResponse, jsonResponse, verifyAuth } from '../_shared/cors.ts';
@@ -44,6 +47,7 @@ Deno.serve(async (req) => {
     );
     if (!savesDel.ok) {
       console.error('delete spot_saves failed:', savesDel.status, await savesDel.text());
+      return errorResponse('Failed to delete account data', 500);
     }
 
     // 2. Delete user_state (user_id is text)
@@ -53,6 +57,7 @@ Deno.serve(async (req) => {
     );
     if (!userStateDel.ok) {
       console.error('delete user_state failed:', userStateDel.status, await userStateDel.text());
+      return errorResponse('Failed to delete account data', 500);
     }
 
     // 4. Delete usage_counters (user_id is uuid)
@@ -62,6 +67,7 @@ Deno.serve(async (req) => {
     );
     if (!usageDel.ok) {
       console.error('delete usage_counters failed:', usageDel.status, await usageDel.text());
+      return errorResponse('Failed to delete account data', 500);
     }
 
     // 5. Delete source_reports (reporter_id is text)
@@ -71,6 +77,7 @@ Deno.serve(async (req) => {
     );
     if (!reportsDel.ok) {
       console.error('delete source_reports failed:', reportsDel.status, await reportsDel.text());
+      return errorResponse('Failed to delete account data', 500);
     }
 
     // 6. Delete the auth user via GoTrue admin API
